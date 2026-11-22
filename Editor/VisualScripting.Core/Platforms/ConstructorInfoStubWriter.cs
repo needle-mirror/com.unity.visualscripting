@@ -1,4 +1,3 @@
-using System.CodeDom;
 using System.Collections.Generic;
 using System.Reflection;
 
@@ -9,7 +8,11 @@ namespace Unity.VisualScripting
     {
         public ConstructorInfoStubWriter(ConstructorInfo constructorInfo) : base(constructorInfo) { }
 
-        public override IEnumerable<CodeStatement> GetStubStatements()
+        /// <summary>
+        /// Returns the C# statements of the stub method body, one statement per element.
+        /// </summary>
+        /// <returns>The C# statements of the stub method body.</returns>
+        public override IEnumerable<string> GetStubStatementsCode()
         {
             /*
              * Required output:
@@ -17,39 +20,25 @@ namespace Unity.VisualScripting
              * (No optimization available for constructors)
             */
 
-            var arguments = new List<CodeExpression>();
+            List<string> arguments = new List<string>();
 
-            foreach (var parameterInfo in stub.GetParameters())
+            foreach (ParameterInfo parameterInfo in stub.GetParameters())
             {
-                var parameterType = new CodeTypeReference(parameterInfo.UnderlyingParameterType(), CodeTypeReferenceOptions.GlobalReference);
-                var argumentName = $"arg{arguments.Count}";
+                string parameterType = GeneratedCSharp.TypeName(parameterInfo.UnderlyingParameterType());
+                string argumentName = $"arg{arguments.Count}";
 
-                yield return new CodeVariableDeclarationStatement(parameterType, argumentName, new CodeDefaultValueExpression(parameterType));
-
-                FieldDirection direction;
+                yield return $"{parameterType} {argumentName} = default({parameterType});";
 
                 if (parameterInfo.HasOutModifier())
-                {
-                    direction = FieldDirection.Out;
-                }
+                    arguments.Add("out " + argumentName);
                 else if (parameterInfo.ParameterType.IsByRef)
-                {
-                    direction = FieldDirection.Ref;
-                }
+                    arguments.Add("ref " + argumentName);
                 else
-                {
-                    direction = FieldDirection.In;
-                }
-
-                var argument = new CodeDirectionExpression(direction, new CodeVariableReferenceExpression(argumentName));
-
-                arguments.Add(argument);
+                    arguments.Add(argumentName);
             }
 
             if (manipulator.isPubliclyInvocable)
-            {
-                yield return new CodeExpressionStatement(new CodeObjectCreateExpression(stub.DeclaringType, arguments.ToArray()));
-            }
+                yield return $"new {GeneratedCSharp.TypeName(stub.DeclaringType)}({GeneratedCSharp.Arguments(arguments)});";
         }
     }
 }

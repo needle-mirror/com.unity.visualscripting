@@ -341,8 +341,6 @@ namespace Unity.VisualScripting
 
                             LudiqGUI.BeginVertical();
 
-                            LudiqGUI.Space(-3);
-
                             LudiqGUI.InspectorLayout(item);
 
                             LudiqGUI.EndVertical();

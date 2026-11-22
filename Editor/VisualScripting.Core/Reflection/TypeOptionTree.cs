@@ -52,7 +52,7 @@ namespace Unity.VisualScripting
         {
             base.Prewarm();
 
-            types ??= typeSet.Concat(typeSet.Where(t => !t.IsStatic()).Select(t => typeof(List<>).MakeGenericType(t))) // Add lists
+            types ??= typeSet.Concat(typeSet.Where(t => !t.IsStatic() && t.IsValidGenericArgument()).Select(t => typeof(List<>).MakeGenericType(t))) // Add lists
                 .Where(filter.Configured().ValidateType) // Filter
                 .ToHashSet();
 

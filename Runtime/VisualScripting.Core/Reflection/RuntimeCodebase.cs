@@ -430,9 +430,23 @@ namespace Unity.VisualScripting
             return renamedNamespaces;
         }
 
+        // The class library is named mscorlib on Mono and System.Private.CoreLib on CoreCLR, so a type name
+        // serialized by either Editor has to resolve against the class library that is running
+        private static readonly string[] _coreLibAssemblyNames = { "mscorlib", "System.Private.CoreLib" };
+
         private static Dictionary<string, string> FetchRenamedAssemblies()
         {
             var renamedAssemblies = new Dictionary<string, string>();
+
+            var coreLibAssemblyName = typeof(object).Assembly.GetName().Name;
+
+            foreach (var previousCoreLibAssemblyName in _coreLibAssemblyNames)
+            {
+                if (previousCoreLibAssemblyName != coreLibAssemblyName)
+                {
+                    renamedAssemblies.Add(previousCoreLibAssemblyName, coreLibAssemblyName);
+                }
+            }
 
             foreach (var renamedAssemblyAttribute in GetAssemblyAttributes<RenamedAssemblyAttribute>())
             {

@@ -46,6 +46,10 @@ namespace Unity.VisualScripting
 
                 switch (label.Filter(whitespace: false, punctuation: false, symbols: false).ToLower())
                 {
+                    case "exp":
+                    case "experimental":
+                        return SemanticLabel.Experimental;
+
                     case "pre":
                         return SemanticLabel.Pre;
 
@@ -141,7 +145,7 @@ namespace Unity.VisualScripting
             return true;
         }
 
-        // Final > _(Nothing)_ > Release Candidate > Beta > Alpha > Pre
+        // Final > _(Nothing)_ > Release Candidate > Beta > Alpha > Pre > Experimental
         private static readonly Dictionary<SemanticLabel, int> LabelComparisonMap = new Dictionary<SemanticLabel, int>()
         {
             { SemanticLabel.Final, 6 },
@@ -150,6 +154,7 @@ namespace Unity.VisualScripting
             { SemanticLabel.Beta, 3 },
             { SemanticLabel.Alpha, 2 },
             { SemanticLabel.Pre, 1 },
+            { SemanticLabel.Experimental, 0 },
         };
 
         public int CompareTo(SemanticVersion other)
@@ -175,7 +180,7 @@ namespace Unity.VisualScripting
                 return patchComparison;
             }
 
-            // Final > _(Nothing)_ > Release Candidate > Beta > Alpha > Pre
+            // Final > _(Nothing)_ > Release Candidate > Beta > Alpha > Pre > Experimental
             var ours = LabelComparisonMap[this.semanticLabel];
             var others = LabelComparisonMap[other.semanticLabel];
             var labelComparison = ours.CompareTo(others);

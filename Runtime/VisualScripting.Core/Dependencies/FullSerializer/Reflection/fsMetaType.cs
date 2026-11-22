@@ -149,7 +149,7 @@ namespace Unity.VisualScripting.FullSerializer
                 throw new InvalidOperationException("The selected Unity platform requires " +
                     ReflectedType.FullName + " to have a default constructor. Please add one.");
 #else
-                return System.Runtime.Serialization.FormatterServices.GetSafeUninitializedObject(ReflectedType);
+                return RuntimeHelpers.GetUninitializedObject(ReflectedType);
 #endif
             }
 

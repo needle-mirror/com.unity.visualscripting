@@ -163,13 +163,13 @@ namespace Unity.VisualScripting
         {
             Ensure.That(nameof(instance)).IsNotNull(instance);
 
+            // A persistent singleton outlives the statics tracking it whenever the assemblies are reloaded
+            // without the object being destroyed, so an untracked instance is nothing to report here
             if (_instance == instance)
             {
                 _instance = null;
             }
-            // Under Fast Enter Play Mode (DisableDomainReload) the static _instance survives play-mode transitions, so a stale, previously-destroyed instance
-            // can fire OnDestroy after _instance has been reassigned by a later Awake (e.g. after a scene reload in a batch test run). The mismatch is not a
-            // bug in that path — silently ignore rather than throw.
+
             awoken.Remove(instance);
         }
 

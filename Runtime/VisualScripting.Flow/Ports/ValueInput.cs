@@ -51,12 +51,14 @@ namespace Unity.VisualScripting
 
         public void SetDefaultValue(object value)
         {
-            Ensure.That(nameof(value)).IsOfType(value, type);
-
+            // A port that holds no default value discards the value, so there is nothing to validate.
+            // A ref struct parameter reaches this with a null, which no value of its type could satisfy.
             if (!SupportsDefaultValue(type))
             {
                 return;
             }
+
+            Ensure.That(nameof(value)).IsOfType(value, type);
 
             if (unit.defaultValues.ContainsKey(key))
             {

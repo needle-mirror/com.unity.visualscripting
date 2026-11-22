@@ -8,5 +8,6 @@ namespace Unity.VisualScripting
         ReleaseCandidate,
         Final,
         Pre,
+        Experimental,
     }
 }

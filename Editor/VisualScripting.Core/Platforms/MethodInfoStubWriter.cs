@@ -1,7 +1,10 @@
-using System.CodeDom;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+#if !NET5_0_OR_GREATER
+using System.CodeDom;
+#endif
 
 namespace Unity.VisualScripting
 {
@@ -10,7 +13,11 @@ namespace Unity.VisualScripting
     {
         public MethodInfoStubWriter(MethodInfo methodInfo) : base(methodInfo) { }
 
-        public override IEnumerable<CodeStatement> GetStubStatements()
+        /// <summary>
+        /// Returns the C# statements of the stub method body, one statement per element.
+        /// </summary>
+        /// <returns>The C# statements of the stub method body.</returns>
+        public override IEnumerable<string> GetStubStatementsCode()
         {
             /*
              * Required output:
@@ -20,119 +27,122 @@ namespace Unity.VisualScripting
              * 4. Call its optimized method with an args array
             */
 
-            var targetType = new CodeTypeReference(manipulator.targetType, CodeTypeReferenceOptions.GlobalReference);
-            var declaringType = new CodeTypeReference(stub.DeclaringType, CodeTypeReferenceOptions.GlobalReference);
+            string targetType = GeneratedCSharp.TypeName(manipulator.targetType);
+            string declaringType = GeneratedCSharp.TypeName(stub.DeclaringType);
 
-            CodeExpression targetValue;
+            string targetValue;
 
-            CodeExpression targetReference;
+            string targetReference;
 
             if (manipulator.requiresTarget && !manipulator.isExtension)
             {
                 // default(Material)
-                targetValue = new CodeDefaultValueExpression(targetType);
+                targetValue = $"default({targetType})";
 
                 // 1. Material target = default(Material);
-                yield return new CodeVariableDeclarationStatement(targetType, "target", targetValue);
+                yield return $"{targetType} target = {targetValue};";
 
-                targetReference = new CodeVariableReferenceExpression("target");
+                targetReference = "target";
             }
             else
             {
-                // null
-                targetValue = new CodePrimitiveExpression(null);
+                targetValue = "null";
 
-                if (manipulator.isExtension)
-                {
-                    // 1. ShortcutExtensions
-                    targetReference = new CodeTypeReferenceExpression(declaringType);
-                }
-                else
-                {
-                    // 1. Material
-                    targetReference = new CodeTypeReferenceExpression(targetType);
-                }
+                // 1. ShortcutExtensions or Material
+                targetReference = manipulator.isExtension ? declaringType : targetType;
             }
 
             // target.SetColor
-            var methodReference = new CodeMethodReferenceExpression(targetReference, manipulator.name);
+            string methodReference = targetReference + "." + GeneratedCSharp.Identifier(manipulator.name);
 
-            var arguments = new List<CodeExpression>();
+            List<string> argumentNames = new List<string>();
+            List<string> arguments = new List<string>();
 
-            var includesOutOrRef = false;
+            bool includesOutOrRef = false;
 
-            foreach (var parameterInfo in stub.GetParameters())
+            foreach (ParameterInfo parameterInfo in stub.GetParameters())
             {
-                var parameterType = new CodeTypeReference(parameterInfo.UnderlyingParameterType(), CodeTypeReferenceOptions.GlobalReference);
-                var argumentName = $"arg{arguments.Count}";
+                string parameterType = GeneratedCSharp.TypeName(parameterInfo.UnderlyingParameterType());
+                string argumentName = $"arg{arguments.Count}";
 
                 // arg0 = default(string)
                 // arg1 = default(Color)
-                yield return new CodeVariableDeclarationStatement(parameterType, argumentName, new CodeDefaultValueExpression(parameterType));
+                yield return $"{parameterType} {argumentName} = default({parameterType});";
 
-                FieldDirection direction;
+                argumentNames.Add(argumentName);
 
                 if (parameterInfo.HasOutModifier())
                 {
-                    direction = FieldDirection.Out;
+                    arguments.Add("out " + argumentName);
                     includesOutOrRef = true;
                 }
                 else if (parameterInfo.ParameterType.IsByRef && !parameterInfo.IsIn)
                 {
-                    direction = FieldDirection.Ref;
+                    arguments.Add("ref " + argumentName);
                     includesOutOrRef = true;
                 }
                 else
                 {
-                    direction = FieldDirection.In;
+                    arguments.Add(argumentName);
                 }
-
-                var argument = new CodeDirectionExpression(direction, new CodeVariableReferenceExpression(argumentName));
-
-                arguments.Add(argument);
             }
 
-            if (operatorTypes.ContainsKey(manipulator.name))
+            if (k_OperatorSymbols.TryGetValue(manipulator.name, out string operatorSymbol))
             {
-                // arg0 * arg1
-                var operation = new CodeBinaryOperatorExpression(arguments[0], operatorTypes[manipulator.name], arguments[1]);
-
-                // 2. var operator = arg0 * arg1;
-                yield return new CodeVariableDeclarationStatement(manipulator.type, "operator", operation);
+                // 2. Vector3 operator = (arg0 * arg1);
+                yield return $"{GeneratedCSharp.TypeName(manipulator.type)} @operator = ({argumentNames[0]} {operatorSymbol} {argumentNames[1]});";
             }
             else if (manipulator.isConversion)
             {
-                // (Vector3)arg0
-                var cast = new CodeCastExpression(manipulator.type, arguments[0]);
-
-                // 2. var conversion = (Vector3)arg0;
-                yield return new CodeVariableDeclarationStatement(manipulator.type, "conversion", cast);
+                // 2. Vector3 conversion = ((Vector3)(arg0));
+                string conversionType = GeneratedCSharp.TypeName(manipulator.type);
+                yield return $"{conversionType} conversion = (({conversionType})({argumentNames[0]}));";
             }
             else if (manipulator.isPubliclyInvocable && !(manipulator.isOperator || manipulator.isConversion))
             {
                 // 2. target.SetColor(arg0, arg1);
-                yield return new CodeExpressionStatement(new CodeMethodInvokeExpression(methodReference, arguments.ToArray()));
+                yield return $"{methodReference}({GeneratedCSharp.Arguments(arguments)});";
             }
 
-            var optimizedInvokerType = new CodeTypeReference(stub.Prewarm().GetType(), CodeTypeReferenceOptions.GlobalReference);
+            string optimizedInvokerType = GeneratedCSharp.TypeName(stub.Prewarm().GetType());
 
             // var invoker = new InstanceActionInvoker<Material, string, Color>(default(MethodInfo));
-            yield return new CodeVariableDeclarationStatement(optimizedInvokerType, "optimized", new CodeObjectCreateExpression(optimizedInvokerType, new CodeDefaultValueExpression(new CodeTypeReference(typeof(MethodInfo), CodeTypeReferenceOptions.GlobalReference))));
-
-            // [default(Material), arg0, arg1]
-            var argumentsWithTarget = targetValue.Yield().Concat(arguments).ToArray();
+            yield return $"{optimizedInvokerType} optimized = new {optimizedInvokerType}({GeneratedCSharp.Default(typeof(MethodInfo))});";
 
             // Ref and out parameters are not supported in the numbered argument signatures
             if (!includesOutOrRef)
             {
                 // 3. invoker.Invoke(default(Material), arg0, arg1);
-                yield return new CodeExpressionStatement(new CodeMethodInvokeExpression(new CodeVariableReferenceExpression("optimized"), nameof(IOptimizedInvoker.Invoke), argumentsWithTarget));
+                IEnumerable<string> argumentsWithTarget = targetValue.Yield().Concat(arguments);
+                yield return $"optimized.{nameof(IOptimizedInvoker.Invoke)}({GeneratedCSharp.Arguments(argumentsWithTarget)});";
             }
 
             // 4. invoker.Invoke(default(Material), default(object[]));
-            yield return new CodeExpressionStatement(new CodeMethodInvokeExpression(new CodeVariableReferenceExpression("optimized"), nameof(IOptimizedInvoker.Invoke), new CodeDefaultValueExpression(new CodeTypeReference(typeof(object[])))));
+            yield return $"optimized.{nameof(IOptimizedInvoker.Invoke)}(default(object[]));";
         }
 
+        static readonly Dictionary<string, string> k_OperatorSymbols = new Dictionary<string, string>
+        {
+            { "op_Addition", "+" },
+            { "op_Subtraction", "-" },
+            { "op_Multiply", "*" },
+            { "op_Division", "/" },
+            { "op_Modulus", "%" },
+            { "op_BitwiseAnd", "&" },
+            { "op_BitwiseOr", "|" },
+            { "op_LogicalAnd", "&&" },
+            { "op_LogicalOr", "||" },
+            { "op_Assign", "=" },
+            { "op_Equality", "==" },
+            { "op_GreaterThan", ">" },
+            { "op_LessThan", "<" },
+            { "op_Inequality", "!=" },
+            { "op_GreaterThanOrEqual", ">=" },
+            { "op_LessThanOrEqual", "<=" },
+        };
+
+#if !NET5_0_OR_GREATER
+        [Obsolete("CodeDom is not available when editor assemblies target .NET. The stub writers no longer use this table.")]
         public static readonly Dictionary<string, CodeBinaryOperatorType> operatorTypes = new Dictionary<string, CodeBinaryOperatorType>
         {
             { "op_Addition", CodeBinaryOperatorType.Add },
@@ -152,5 +162,6 @@ namespace Unity.VisualScripting
             { "op_GreaterThanOrEqual", CodeBinaryOperatorType.GreaterThanOrEqual },
             { "op_LessThanOrEqual", CodeBinaryOperatorType.LessThanOrEqual }
         };
+#endif
     }
 }

@@ -34,7 +34,7 @@ namespace Unity.VisualScripting
                 switch (mode)
                 {
                     case Mode.Field:
-                        return field.GetValueOptimized(parent.value);
+                        return @field.GetValueOptimized(parent.value);
                     case Mode.Property:
                         return property.GetValueOptimized(parent.value);
                     default:
@@ -46,7 +46,7 @@ namespace Unity.VisualScripting
                 switch (mode)
                 {
                     case Mode.Field:
-                        field.SetValueOptimized(parent.value, value);
+                        @field.SetValueOptimized(parent.value, value);
                         break;
                     case Mode.Property:
                         property.SetValueOptimized(parent.value, value);

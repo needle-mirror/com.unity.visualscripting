@@ -68,20 +68,21 @@ namespace Unity.VisualScripting
             // Construct the final closed-constructed method from the resolved arguments
 
             var openConstructedGenericArguments = openConstructedMethod.GetGenericArguments();
-            var closedConstructedGenericArguments = openConstructedGenericArguments.Select(openConstructedGenericArgument =>
-            {
-                // If the generic argument has been successfully resolved, use it;
-                // otherwise, leave the open-constructed argument in place.
+            var closedConstructedGenericArguments = new Type[openConstructedGenericArguments.Length];
 
-                if (resolvedGenericParameters.ContainsKey(openConstructedGenericArgument))
+            for (var i = 0; i < openConstructedGenericArguments.Length; i++)
+            {
+                // A method that is only partially resolved cannot be constructed: the runtime validates the
+                // constraints of the arguments that were resolved against the parameters that were left open,
+                // which fails when a constraint refers to another type parameter (ex: where TDestination : TSource).
+
+                if (!resolvedGenericParameters.TryGetValue(openConstructedGenericArguments[i], out var closedConstructedGenericArgument))
                 {
-                    return resolvedGenericParameters[openConstructedGenericArgument];
+                    return openConstructedMethod;
                 }
-                else
-                {
-                    return openConstructedGenericArgument;
-                }
-            }).ToArray();
+
+                closedConstructedGenericArguments[i] = closedConstructedGenericArgument;
+            }
 
             return openConstructedMethod.MakeGenericMethod(closedConstructedGenericArguments);
         }

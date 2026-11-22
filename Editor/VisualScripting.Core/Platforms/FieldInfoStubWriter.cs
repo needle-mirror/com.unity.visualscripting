@@ -1,5 +1,4 @@
 using System;
-using System.CodeDom;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
@@ -16,47 +15,35 @@ namespace Unity.VisualScripting
             return fieldInfo.Prewarm();
         }
 
-        public override IEnumerable<CodeStatement> GetStubStatements()
+        /// <summary>
+        /// Returns the C# statements of the stub method body, one statement per element.
+        /// </summary>
+        /// <returns>The C# statements of the stub method body.</returns>
+        public override IEnumerable<string> GetStubStatementsCode()
         {
             if (stub.IsPublic && stub.IsLiteral && !stub.IsInitOnly && stub.DeclaringType != null)
             {
                 if (manipulator.isPubliclyGettable)
                 {
-                    var targetType = new CodeTypeReference(manipulator.targetType, CodeTypeReferenceOptions.GlobalReference);
-                    var accessorType = new CodeTypeReference(manipulator.type, CodeTypeReferenceOptions.GlobalReference);
-                    var property = new CodeTypeReferenceExpression(targetType);
-                    var propertyReference = new CodePropertyReferenceExpression(property, manipulator.name);
-                    yield return new CodeVariableDeclarationStatement(accessorType, "accessor", propertyReference);
+                    string targetType = GeneratedCSharp.TypeName(manipulator.targetType);
+                    string accessorType = GeneratedCSharp.TypeName(manipulator.type);
+                    yield return $"{accessorType} accessor = {targetType}.{GeneratedCSharp.Identifier(manipulator.name)};";
                 }
 
                 const string variableName = "optimized";
 
-                var optimizedAccessorType = new CodeTypeReference(
-                    GetOptimizedAccessor(stub).GetType(), CodeTypeReferenceOptions.GlobalReference);
-                yield return new CodeVariableDeclarationStatement(optimizedAccessorType,
-                    variableName,
-                    new CodeObjectCreateExpression(optimizedAccessorType,
-                        new CodeMethodInvokeExpression(
-                            new CodeMethodReferenceExpression(
-                                new CodeTypeOfExpression(
-                                    new CodeTypeReference(stub.DeclaringType, CodeTypeReferenceOptions.GlobalReference)),
-                                nameof(Type.GetField)),
-                            new CodePrimitiveExpression(stub.Name),
-                            new CodeSnippetExpression("System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static"))));
+                string optimizedAccessorType = GeneratedCSharp.TypeName(GetOptimizedAccessor(stub).GetType());
+                string getField = $"typeof({GeneratedCSharp.TypeName(stub.DeclaringType)}).{nameof(Type.GetField)}" +
+                    $"({GeneratedCSharp.Literal(stub.Name)}, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)";
+                yield return $"{optimizedAccessorType} {variableName} = new {optimizedAccessorType}({getField});";
 
                 if (manipulator.isGettable)
-                {
-                    var target = new CodePrimitiveExpression(null);
-                    yield return new CodeExpressionStatement(
-                        new CodeMethodInvokeExpression(new CodeVariableReferenceExpression(variableName),
-                            nameof(IOptimizedAccessor.GetValue),
-                            target));
-                }
+                    yield return $"{variableName}.{nameof(IOptimizedAccessor.GetValue)}(null);";
 
                 yield break;
             }
 
-            foreach (var statement in base.GetStubStatements())
+            foreach (string statement in base.GetStubStatementsCode())
                 yield return statement;
         }
 

@@ -163,6 +163,12 @@ namespace Unity.VisualScripting
                 return null;
             }
 
+            // A ref struct cannot be boxed, so there is no default value to hand out as an object
+            if (type.IsByRefLike)
+            {
+                return null;
+            }
+
             if (!defaultPrimitives.TryGetValue(type, out var defaultPrimitive))
             {
                 defaultPrimitive = Activator.CreateInstance(type);
@@ -234,6 +240,20 @@ namespace Unity.VisualScripting
         {
             // Do not return true for static types
             return type.IsAbstract && !type.IsSealed;
+        }
+
+        /// <summary>
+        /// Whether the type can be used as a generic argument, ex: whether a List of it can be created.
+        /// </summary>
+        /// <remarks>
+        /// The runtime rejects a type that cannot live on the heap, such as a ref struct or a pointer.
+        /// </remarks>
+        internal static bool IsValidGenericArgument(this Type type)
+        {
+            return !type.IsByRefLike &&
+                !type.IsByRef &&
+                !type.IsPointer &&
+                type != typeof(void);
         }
 
         public static bool IsConcrete(this Type type)

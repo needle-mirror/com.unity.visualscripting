@@ -153,6 +153,7 @@ namespace Unity.VisualScripting
 
         private static readonly Dictionary<Assembly, bool> _editorAssemblyCache = new Dictionary<Assembly, bool>();
         private static readonly Dictionary<Assembly, string> _assemblyNameCache = new Dictionary<Assembly, string>();
+        private static readonly string _frameworkAssemblyDirectory = GetAssemblyDirectory(typeof(object).Assembly);
         #region Serialization
 
         public static string SerializeType(Type type)
@@ -348,6 +349,12 @@ namespace Unity.VisualScripting
 
             visited.Add(name);
 
+            if (IsFrameworkAssembly(assembly))
+            {
+                _editorAssemblyCache.Add(assembly, false);
+                return false;
+            }
+
             if (IsSpecialCaseRuntimeAssembly(name))
             {
                 _editorAssemblyCache.Add(assembly, false);
@@ -410,6 +417,50 @@ namespace Unity.VisualScripting
         }
 
         /// <summary>
+        /// Whether the assembly is part of the .NET class library shipped with the scripting runtime.
+        /// </summary>
+        /// <remarks>
+        /// The class library can never reference the Editor, so there is nothing to gain from walking it. Walking it is
+        /// also harmful: its .NET Framework compatibility facades reference out-of-band assemblies that the scripting
+        /// runtime does not ship (ex: System references Microsoft.Win32.SystemEvents), which cannot be loaded and would
+        /// each log a warning.
+        /// </remarks>
+        private static bool IsFrameworkAssembly(Assembly assembly)
+        {
+            if (_frameworkAssemblyDirectory == null)
+                return false;
+
+            var directory = GetAssemblyDirectory(assembly);
+
+            return directory != null && string.Equals(directory, _frameworkAssemblyDirectory, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string GetAssemblyDirectory(Assembly assembly)
+        {
+            // Dynamic and in-memory assemblies have no location, and this also runs during static initialization,
+            // where an exception would prevent Codebase from initializing at all
+            try
+            {
+                var path = GetAssemblyPath(assembly);
+
+                return string.IsNullOrEmpty(path) ? null : System.IO.Path.GetDirectoryName(path);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private static string GetAssemblyPath(Assembly assembly)
+        {
+#if UNITY_6000_5_OR_NEWER
+            return assembly.GetLoadedAssemblyPath();
+#else
+            return assembly.Location;
+#endif
+        }
+
+        /// <summary>
         /// This is used to load an assembly reference (dependency) that is located in the same folder as the parent assembly
         /// but not loaded by the Editor's AppDomain. The out param dependency can be null if this fails.
         /// </summary>
@@ -424,12 +475,7 @@ namespace Unity.VisualScripting
         {
             dependency = null;
 
-#if UNITY_6000_5_OR_NEWER
-            var assemblyLocation = assembly.GetLoadedAssemblyPath();
-#else
-            var assemblyLocation = assembly.Location;
-#endif
-            var directory = System.IO.Path.GetDirectoryName(assemblyLocation);
+            var directory = GetAssemblyDirectory(assembly);
             if (directory == null)
                 return false;
 
@@ -590,10 +636,31 @@ namespace Unity.VisualScripting
             }
         }
 
+        // The class library is named mscorlib on Mono and System.Private.CoreLib on CoreCLR, and the settings hold
+        // whichever name the Editor that saved them used, so either one enables the class library on both
+        private static readonly LooseAssemblyName[] _coreLibAssemblyNames = { "mscorlib", "System.Private.CoreLib" };
+
         private static bool IncludeInSettings(Assembly a, HashSet<LooseAssemblyName> assemblyOptionsHashSet)
         {
-            var includeInSettings = assemblyOptionsHashSet.Contains(a.GetName().Name);
-            return includeInSettings;
+            if (assemblyOptionsHashSet.Contains(a.GetName().Name))
+            {
+                return true;
+            }
+
+            if (a != typeof(object).Assembly)
+            {
+                return false;
+            }
+
+            foreach (var coreLibAssemblyName in _coreLibAssemblyNames)
+            {
+                if (assemblyOptionsHashSet.Contains(coreLibAssemblyName))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IncludeInSettings(Type t, bool couldHaveAttribute, HashSet<Type> typeOptionsHashSet)

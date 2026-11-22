@@ -1,26 +1,28 @@
 {
   "name": "com.unity.visualscripting",
   "displayName": "Visual Scripting",
-  "version": "1.9.13",
-  "unity": "6000.0",
+  "version": "2.0.0-exp.1",
+  "unity": "7000.0",
+  "unityRelease": "0a11",
   "description": "Visual scripting is a workflow that uses visual, node-based graphs to design behaviors rather than write lines of C# script.\n\nEnabling artists, designers and programmers alike, visual scripting can be used to design final logic, quickly create prototypes, iterate on gameplay and create custom nodes to help streamline collaboration.\n\nVisual scripting is compatible with third-party APIs, including most packages, assets and custom libraries.",
   "dependencies": {
-    "com.unity.ugui": "2.0.0",
+    "com.unity.ugui": "7.0.0",
+    "com.unity.modules.imgui": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0"
   },
   "relatedPackages": {
-    "com.unity.visualscripting.tests": "1.9.13"
+    "com.unity.visualscripting.tests": "2.0.0-exp.1"
   },
   "_upm": {
-    "changelog": "### Fixed\n- Fixed `Singleton` throwing \"Trying to destroy invalid instance\" when a stale instance is destroyed after entering Play Mode with Fast Enter Play Mode (domain reload disabled).\n- Fixed a duplicate `SceneManager.sceneUnloaded` handler being added on each Play Mode entry with Fast Enter Play Mode (domain reload disabled).\n- Fixed the `CoroutineRunner`, `GlobalMessageListener` and `VariablesSaver` singletons, and other runtime statics, not being reset when entering Play Mode with Fast Enter Play Mode (domain reload disabled)."
+    "changelog": "### Changed\n- The AOT stubs and the serialized property providers are now generated as C# text instead of through `System.CodeDom`, so the package compiles when Editor assemblies target .NET (CoreCLR, net10), where `System.CodeDom` is not referenced. [UUM-159555](https://issuetracker.unity3d.com/product/unity/issues/guid/UUM-159555)\n- Added `AotStubWriter.GetStubStatementsCode()`, which returns the C# statements of an AOT stub method body.\n\n### Deprecated\n- `AotStubWriter.GetStubStatements()` and `MethodInfoStubWriter.operatorTypes` are obsolete; override `GetStubStatementsCode()` instead. They are not available when Editor assemblies target .NET (CoreCLR, net10).\n\n### Fixed\n- Fixed warnings such as \"Unable to load System's referenced assembly Microsoft.Win32.SystemEvents\" when scanning assemblies on a CoreCLR Editor. The .NET class library is no longer scanned for Editor references.\n- Fixed a VerificationException thrown on a CoreCLR Editor when analyzing generic extension methods whose type parameters cannot all be resolved from their parameter types.\n- Fixed a \"Trying to destroy invalid instance\" exception thrown when a persistent singleton such as the CoroutineRunner is destroyed after the assemblies were reloaded.\n- Fixed an ArgumentException thrown on a CoreCLR Editor when building the type options for a `ref struct` such as `UnityEngine.AnimationEventInfo`. A List option is no longer offered for the types that cannot be used as a generic argument.\n- Fixed a \"Failed to define\" warning, and the resulting missing node, for the members that take a `ref struct` parameter such as `ReadOnlySpan<char>` on a CoreCLR Editor.\n- Fixed the class library types, such as `float` and `string`, being missing from the type options on a CoreCLR Editor. The Node Library setting refers to the class library as `mscorlib`, which is its name on Mono only.\n- Fixed the rows in the Visual Scripting Preferences page being too close together and overlapping with the Unity 7 editor theme. [UUM-161607](https://issuetracker.unity3d.com/product/unity/issues/guid/UUM-161607)\n- Fixed scene unloaded handlers accumulating each time the Editor enters Play Mode with Domain Reload disabled.\n- Fixed compile errors such as \"The type name 'GUIStyle' could not be found\" in projects without the IMGUI module. The package now declares a dependency on `com.unity.modules.imgui`.\n- Fixed warnings about obsolete .NET APIs, such as `FormatterServices` and `TypeAttributes.Serializable`, when Editor assemblies target .NET (CoreCLR, net10)."
   },
   "upmCi": {
-    "footprint": "4dd2234ee253c93d7c69188e03b3066d8862574a"
+    "footprint": "037380cfdb2bf9fb1fe8cef4d0eddb686465a8cb"
   },
-  "documentationUrl": "https://docs.unity3d.com/Packages/com.unity.visualscripting@1.9/manual/index.html",
+  "documentationUrl": "https://docs.unity3d.com/Packages/com.unity.visualscripting@2.0/manual/index.html",
   "repository": {
     "url": "https://github.cds.internal.unity3d.com/unity/com.unity.visualscripting.git",
     "type": "git",
-    "revision": "49be2f95fb68fae3681a1c9eb0eee0a62d689a92"
+    "revision": "45a7d0ba5015e38a8a8f3d2d1271cf738bfba187"
   }
 }

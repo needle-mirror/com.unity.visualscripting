@@ -1,4 +1,3 @@
-using System.CodeDom;
 using System.Collections.Generic;
 using System.Reflection;
 
@@ -10,7 +9,11 @@ namespace Unity.VisualScripting
 
         protected abstract IOptimizedAccessor GetOptimizedAccessor(TAccessor accessorInfo);
 
-        public override IEnumerable<CodeStatement> GetStubStatements()
+        /// <summary>
+        /// Returns the C# statements of the stub method body, one statement per element.
+        /// </summary>
+        /// <returns>The C# statements of the stub method body.</returns>
+        public override IEnumerable<string> GetStubStatementsCode()
         {
             /*
              * Required output:
@@ -22,74 +25,56 @@ namespace Unity.VisualScripting
              * 6. Call its optimized setter to explicitly compile generic method
             */
 
-            var targetType = new CodeTypeReference(manipulator.targetType, CodeTypeReferenceOptions.GlobalReference);
-            var accessorType = new CodeTypeReference(manipulator.type, CodeTypeReferenceOptions.GlobalReference);
+            string targetType = GeneratedCSharp.TypeName(manipulator.targetType);
+            string accessorType = GeneratedCSharp.TypeName(manipulator.type);
 
-            CodeExpression property;
+            string property;
 
             if (manipulator.requiresTarget)
             {
                 // 1. Material target = default(Material);
-                yield return new CodeVariableDeclarationStatement(targetType, "target", new CodeDefaultValueExpression(targetType));
+                yield return $"{targetType} target = default({targetType});";
 
-                property = new CodeVariableReferenceExpression("target");
+                property = "target";
             }
             else
             {
-                property = new CodeTypeReferenceExpression(targetType);
+                property = targetType;
             }
 
             // target.color
-            var propertyReference = new CodePropertyReferenceExpression(property, manipulator.name);
+            string propertyReference = property + "." + GeneratedCSharp.Identifier(manipulator.name);
 
             if (manipulator.isPubliclyGettable)
             {
                 // 2. Color accessor = target.color;
-                yield return new CodeVariableDeclarationStatement(accessorType, "accessor", propertyReference);
+                yield return $"{accessorType} accessor = {propertyReference};";
             }
 
             if (manipulator.isPubliclySettable)
             {
                 // 3. target.color = default(Color);
-                yield return new CodeAssignStatement(propertyReference, new CodeDefaultValueExpression(accessorType));
+                yield return $"{propertyReference} = default({accessorType});";
             }
 
-            var optimizedAccessorType = new CodeTypeReference(GetOptimizedAccessor(stub).GetType(), CodeTypeReferenceOptions.GlobalReference);
+            string optimizedAccessorType = GeneratedCSharp.TypeName(GetOptimizedAccessor(stub).GetType());
 
             // 4. var accessor = new PropertyAccessor<Material, Color>(default(PropertyInfo));
-            yield return new CodeVariableDeclarationStatement(optimizedAccessorType,
-                "optimized",
-                new CodeObjectCreateExpression(optimizedAccessorType,
-                    new CodeDefaultValueExpression(new CodeTypeReference(typeof(TAccessor), CodeTypeReferenceOptions.GlobalReference))));
+            yield return $"{optimizedAccessorType} optimized = new {optimizedAccessorType}({GeneratedCSharp.Default(typeof(TAccessor))});";
 
-            CodeExpression target;
-
-            if (manipulator.requiresTarget)
-            {
-                // default(Material)
-                target = new CodeDefaultValueExpression(targetType);
-            }
-            else
-            {
-                // null for static types
-                target = new CodePrimitiveExpression(null);
-            }
+            // default(Material), or null for static types
+            string target = manipulator.requiresTarget ? $"default({targetType})" : "null";
 
             if (manipulator.isGettable)
             {
                 // 5. accessor.GetValue(default(Material));
-                yield return new CodeExpressionStatement(new CodeMethodInvokeExpression(new CodeVariableReferenceExpression("optimized"),
-                    nameof(IOptimizedAccessor.GetValue),
-                    target));
+                yield return $"optimized.{nameof(IOptimizedAccessor.GetValue)}({target});";
             }
 
             if (manipulator.isSettable)
             {
                 // 6. accessor.SetValue(default(Material), default(Color));
-                yield return new CodeExpressionStatement(new CodeMethodInvokeExpression(new CodeVariableReferenceExpression("optimized"),
-                    nameof(IOptimizedAccessor.SetValue),
-                    target,
-                    new CodeDefaultValueExpression(accessorType)));
+                yield return $"optimized.{nameof(IOptimizedAccessor.SetValue)}({target}, default({accessorType}));";
             }
         }
     }

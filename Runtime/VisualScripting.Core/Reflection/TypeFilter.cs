@@ -241,7 +241,7 @@ namespace Unity.VisualScripting
             {
                 return false;
             }
-            if (!NonSerializable && !type.IsSerializable)
+            if (!NonSerializable && !IsSerializable(type))
             {
                 return false;
             }
@@ -295,6 +295,14 @@ namespace Unity.VisualScripting
             }
 
             return valid;
+        }
+
+        private static bool IsSerializable(Type type)
+        {
+            return type.IsArray
+                || type.IsDefined(typeof(SerializableAttribute), false)
+                || typeof(Enum).IsAssignableFrom(type)
+                || typeof(Delegate).IsAssignableFrom(type);
         }
 
         public override string ToString()

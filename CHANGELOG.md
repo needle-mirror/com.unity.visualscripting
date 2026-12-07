@@ -2,6 +2,10 @@
 All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
+## [2.0.0-exp.2] - 2026-12-07
+### Removed
+- Removed the `Graphics/` folder from the package.
+
 ## [2.0.0-exp.1] - 2026-11-22
 ### Changed
 - The AOT stubs and the serialized property providers are now generated as C# text instead of through `System.CodeDom`, so the package compiles when Editor assemblies target .NET (CoreCLR, net10), where `System.CodeDom` is not referenced. [UUM-159555](https://issuetracker.unity3d.com/product/unity/issues/guid/UUM-159555)

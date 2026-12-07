@@ -6,7 +6,9 @@ Classes are a blueprint for objects in your code. They decide what kind of data 
 
 Create a custom class to use it as a type for variables and other objects in a Visual Scripting Script graph. For more information on how to add and use your own custom types in Visual Scripting, see [Use a custom type](vs-using-custom-types.md). The code you include in a C# script can also create new nodes to manipulate the data in your class. 
 
-For example, you might write code to keep track of the characteristics of different player characters in your application. You can create a class, `Player`, and have different variables in that class for name, character type, favorite color, or player level:
+Before you can use a custom class in a Script Graph, you need to [add it to your Type Options](vs-add-remove-type-options.md#add-a-type-to-your-type-options) and [regenerate your Node Library](vs-configuration.md#Regen). By default, Visual Scripting includes only the default assemblies, such as `Assembly-CSharp`. If you define the class in an assembly definition, a package, or a DLL, first [add its assembly to your Node Library](vs-add-remove-node-library.md#add-assemblies-and-nodes-to-the-node-library).
+
+For example, you might write code to keep track of the characteristics of different player characters in your application. You can create a class, `PlayerCharacter`, and have different variables in that class for name, character type, favorite color, or player level:
 
 ```csharp
 using System;
@@ -30,7 +32,7 @@ public class PlayerCharacter
 > [!TIP]
 > The variables in the example script above use the `[Inspectable]` attribute so they can display in Unity's [Inspector window](https://docs.unity3d.com/Manual/UsingTheInspector.html) and the Visual Scripting [Graph Inspector](vs-interface-overview.md#the-graph-inspector). Without the attribute, you can't assign a value to any variables that use the `PlayerCharacter` class in a Script Graph. For more information about the `[Inspectable]` attribute, see [Use a custom type](vs-using-custom-types.md).
 
-These values can be different across different instances of `Player` objects in your code. `Player1` can be Erin, a bard, who loves green and is level 5, and `Player2` can be Sam, a mage, who loves black and is level 15. 
+These values can be different across different instances of `PlayerCharacter` objects in your code. `Player1` can be Erin, a bard, who loves green and is level 5, and `Player2` can be Sam, a mage, who loves black and is level 15. 
 
 ![An image of the Graph window with the Blackboard open. The Blackboard displays two variables created with a custom class to represent two different characters.](images/vs-custom-class-example-players.png)
 

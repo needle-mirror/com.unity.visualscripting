@@ -1,7 +1,7 @@
 {
   "name": "com.unity.visualscripting",
   "displayName": "Visual Scripting",
-  "version": "2.0.0-exp.2",
+  "version": "2.0.0-pre.1",
   "unity": "7000.0",
   "unityRelease": "0a11",
   "description": "Visual scripting is a workflow that uses visual, node-based graphs to design behaviors rather than write lines of C# script.\n\nEnabling artists, designers and programmers alike, visual scripting can be used to design final logic, quickly create prototypes, iterate on gameplay and create custom nodes to help streamline collaboration.\n\nVisual scripting is compatible with third-party APIs, including most packages, assets and custom libraries.",
@@ -11,18 +11,18 @@
     "com.unity.modules.jsonserialize": "1.0.0"
   },
   "relatedPackages": {
-    "com.unity.visualscripting.tests": "2.0.0-exp.2"
+    "com.unity.visualscripting.tests": "2.0.0-pre.1"
   },
   "_upm": {
-    "changelog": "### Removed\n- Removed the `Graphics/` folder from the package."
+    "changelog": "Release of 2.0.0-pre.1"
   },
   "upmCi": {
-    "footprint": "10cdab8aa7a26b7b3ab2ecc29fa1f1296386e9d8"
+    "footprint": "48435178b35f10643d87e21d5316632d712e9c5e"
   },
   "documentationUrl": "https://docs.unity3d.com/Packages/com.unity.visualscripting@2.0/manual/index.html",
   "repository": {
     "url": "https://github.cds.internal.unity3d.com/unity/com.unity.visualscripting.git",
     "type": "git",
-    "revision": "4122278690165b864a42f196ffbfbfcf59b1583d"
+    "revision": "f6f54d74e9f5e47d68a5159b4e344f8743237367"
   }
 }

@@ -60,9 +60,48 @@ To trigger an Event from a C# script:
 
 1. Select **Play** from [the Unity Editor's Toolbar](https://docs.unity3d.com/Manual/Toolbar.html) to enter Play mode.
 
-1. Press any key on keyboard in the [Game view](https://docs.unity3d.com/Manual/GameView.html).
+1. Press any key on the keyboard in the [Game view](https://docs.unity3d.com/Manual/GameView.html).
 
     Visual Scripting triggers your Event in any Script Graph in the current scene that contains the Custom Scripting Event node. 
+
+## Send the Event to a specific GameObject
+
+The previous script sends a global Event, which has no target. To run the Custom Scripting Event node on one GameObject only, pass the GameObject as the second argument of `EventBus.Trigger`. The node must listen with a hook that targets that same GameObject. For more information about how to create a node that listens for a targeted Event, refer to [Make your Event node respond to a specific GameObject](vs-create-own-custom-event-node.md#make-your-event-node-respond-to-a-specific-gameobject).
+
+To send the Event to a specific GameObject:
+
+1. Create a new C# script, such as `CodeTriggerTargetedEvent`, in the same way as in the previous procedure.
+
+1. Copy and paste the following code into the new script:
+
+    ```csharp
+    using Unity.VisualScripting;
+    using UnityEngine;
+
+    public class CodeTriggerTargetedEvent : MonoBehaviour
+    {
+        // The GameObject that runs the Script Graph that contains the Custom Scripting Event node.
+        public GameObject target;
+
+        void Update()
+        {
+            if (Input.anyKeyDown)
+            {
+                EventBus.Trigger(EventNames.MyCustomEvent, target, 2);
+            }
+        }
+    }
+    ```
+
+1. Save the script, return to the Unity Editor, and add the script to a GameObject in the same way as in the previous procedure.
+
+1. In the Inspector window, set **Target** to the GameObject that runs the Script Graph with your Custom Scripting Event node.
+
+1. Select **Play** from [the Unity Editor's Toolbar](https://docs.unity3d.com/Manual/Toolbar.html) to enter Play mode.
+
+1. Press any key on keyboard in the [Game view](https://docs.unity3d.com/Manual/GameView.html).
+
+    Visual Scripting triggers your Event only in the Script Graph that the **Target** GameObject runs.
 
 ## Next steps
 

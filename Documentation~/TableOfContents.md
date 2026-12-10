@@ -16,7 +16,7 @@
     
     *[Version control systems](vs-version-control.md)
     
-    *[Use Visual Scripting with Unity Cloud Build](vs-aot.md)
+    *[Use Visual Scripting with Unity Build Automation](vs-aot.md)
 
 * [Basic concepts in Visual Scripting](vs-basic-concepts.md)
 
@@ -134,7 +134,7 @@
 
         *[Add the Inspectable attribute to a custom type](vs-add-inspectable-attribute-custom-types.md)
             
-        *[Create a custom PropertyDrawer for a custom type](vs-create-custom-drawer.md)
+        *[Create a custom property drawer for a custom type](vs-create-custom-drawer.md)
         
 * [Node reference](vs-nodes-reference.md)
 

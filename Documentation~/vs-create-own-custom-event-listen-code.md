@@ -23,16 +23,26 @@ To receive a Custom Scripting Event from a Script Graph:
 1. In your external editor, copy and paste the following code into your C# script: 
 
     ```csharp
-    using Unity.VisualScripting;
+   using System;
+   using Unity.VisualScripting;
    using UnityEngine;
+
    public class EventReceiver : MonoBehaviour
    {
+      EventHook hook;
+      Action<int> handler;
+
       void Start()
       {
-          EventBus.Register<int>(EventNames.MyCustomEvent, i =>
-          {
-              Debug.Log("RECEIVED " + i);
-          });
+          // Keep the hook and handler so that OnDestroy can deregister them.
+          hook = new EventHook(EventNames.MyCustomEvent);
+          handler = i => Debug.Log("RECEIVED " + i);
+          EventBus.Register(hook, handler);
+      }
+
+      void OnDestroy()
+      {
+          EventBus.Unregister(hook, handler);
       }
    }
     ```
@@ -59,6 +69,19 @@ To receive a Custom Scripting Event from a Script Graph:
    The `EventReceiver` script logs the following message to the console every time the Event is triggered, as shown in the following image. 
 
    ![An image of the Console window. The Console contains a "RECEIVED 1" message from the EventReceiver script.](images/vs-custom-event-receiver-debug-log.png)
+
+## Listen to the Event on a specific GameObject
+
+The previous script listens for global Events, which have no target. It doesn't receive Events that you trigger with a target GameObject, such as `EventBus.Trigger(EventNames.MyCustomEvent, target, 2)`. For more information about global and targeted Events, refer to [Make your Event node respond to a specific GameObject](vs-create-own-custom-event-node.md#make-your-event-node-respond-to-a-specific-gameobject).
+
+To receive Events sent to a specific GameObject, in the `Start` method of your `EventReceiver` script, replace the `hook` assignment with the following code:
+
+```csharp
+// Receive only the Events that target the GameObject this script is attached to.
+hook = new EventHook(EventNames.MyCustomEvent, gameObject);
+```
+
+The `EventReceiver` script now logs a message only when you trigger the Event with its GameObject as the target.
  
 
 

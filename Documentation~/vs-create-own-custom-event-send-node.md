@@ -52,7 +52,7 @@ To create a Custom Scripting Event Sender node and add it to the fuzzy finder:
           Succession(inputTrigger, outputTrigger);
       }
    
-      //Send the Event MyCustomEvent with the integer value from the ValueInput port myValueA.
+      //Send the Event MyCustomEvent with the integer value from the ValueInput port myValue.
       private ControlOutput Trigger(Flow flow)
       {
           EventBus.Trigger(EventNames.MyCustomEvent, flow.GetValue<int>(myValue));
@@ -94,7 +94,10 @@ You might use your **Send My Custom Event** node to trigger your Event based on 
 
 1. Press and release the Spacebar in the [Game view](https://docs.unity3d.com/Manual/GameView.html). 
 
-The Custom Scripting Event Sender node triggers the Custom Scripting Event in your graph and sends the Event the value from **My Value A**. 
+The Custom Scripting Event Sender node triggers the Custom Scripting Event in your graph and passes the value from **My Value** to the Event. 
+
+> [!NOTE]
+> The **Send My Custom Event** node sends a global Event, which has no target. To send an Event to a specific GameObject, refer to [Make your Event node respond to a specific GameObject](vs-create-own-custom-event-node.md#make-your-event-node-respond-to-a-specific-gameobject).
 
 
 ## Next steps

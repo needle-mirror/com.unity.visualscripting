@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using UnityEditor;
 using UnityEngine;
 
@@ -134,7 +133,7 @@ namespace Unity.VisualScripting
             instance.uri = uri;
 #else
             // The window is way too bugged right now.
-            Process.Start(uri);
+            Application.OpenURL(uri);
 #endif
         }
 

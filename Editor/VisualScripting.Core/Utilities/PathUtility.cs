@@ -82,6 +82,26 @@ namespace Unity.VisualScripting
             }
         }
 
+        /// <summary>
+        /// Opens a file or folder with the operating system's default application,
+        /// for example a folder in Finder or Explorer.
+        /// </summary>
+        /// <remarks>
+        /// <c>Process.Start(string)</c> does this on Mono, where <c>UseShellExecute</c> defaults to true.
+        /// On .NET (CoreCLR) it defaults to false, so the shell has to be requested explicitly.
+        /// </remarks>
+        internal static void OpenWithShell(string path)
+        {
+            using (System.Diagnostics.Process.Start(CreateShellStartInfo(path)))
+            {
+            }
+        }
+
+        internal static System.Diagnostics.ProcessStartInfo CreateShellStartInfo(string path)
+        {
+            return new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true };
+        }
+
         public static void DeleteDirectoryIfExists(string path)
         {
             if (Directory.Exists(path))

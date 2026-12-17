@@ -23,6 +23,29 @@ namespace Unity.VisualScripting
 
         private static ConcurrentQueue<Action> queue = new ConcurrentQueue<Action>();
 
+        private static readonly ManualResetEvent awaitsCancelled = new ManualResetEvent(false);
+
+        internal static void CancelAwaits()
+        {
+            awaitsCancelled.Set();
+        }
+
+        private static void WaitForDelegate(WaitHandle delegateDone, TimeSpan? timeout, string timeoutMessage)
+        {
+            var handles = new[] { delegateDone, awaitsCancelled };
+            var signaled = timeout.HasValue ? WaitHandle.WaitAny(handles, timeout.Value) : WaitHandle.WaitAny(handles);
+
+            if (signaled == WaitHandle.WaitTimeout)
+            {
+                throw new TimeoutException(timeoutMessage);
+            }
+
+            if (signaled == 1)
+            {
+                throw new OperationCanceledException("Unity API thread awaits were cancelled before the delegate ran.");
+            }
+        }
+
         public static void ProcessDelegates()
         {
             while (queue.TryDequeue(out var action))
@@ -86,17 +109,7 @@ namespace Unity.VisualScripting
                 }
             });
 
-            if (timeout.HasValue)
-            {
-                if (!are.WaitOne(timeout.Value))
-                {
-                    throw new TimeoutException("Time-out exceeded on Unity API thread action delegate. Potential deadlock.");
-                }
-            }
-            else
-            {
-                are.WaitOne();
-            }
+            WaitForDelegate(are, timeout, "Time-out exceeded on Unity API thread action delegate. Potential deadlock.");
 
             if (exception != null)
             {
@@ -143,17 +156,7 @@ namespace Unity.VisualScripting
                 }
             });
 
-            if (timeout.HasValue)
-            {
-                if (!are.WaitOne(timeout.Value))
-                {
-                    throw new TimeoutException("Time-out exceeded on Unity API thread function delegate. Potential deadlock.");
-                }
-            }
-            else
-            {
-                are.WaitOne();
-            }
+            WaitForDelegate(are, timeout, "Time-out exceeded on Unity API thread function delegate. Potential deadlock.");
 
             if (exception != null)
             {

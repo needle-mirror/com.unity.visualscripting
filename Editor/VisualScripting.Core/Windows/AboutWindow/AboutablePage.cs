@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using UnityEditor;
 using UnityEngine;
 
@@ -61,7 +60,7 @@ namespace Unity.VisualScripting
                 {
                     if (GUI.Button(logoPosition, aboutable.authorLogo, GUIStyle.none))
                     {
-                        Process.Start(aboutable.authorUrl);
+                        Application.OpenURL(aboutable.authorUrl);
                     }
                 }
                 else if (e.type == EventType.Repaint)

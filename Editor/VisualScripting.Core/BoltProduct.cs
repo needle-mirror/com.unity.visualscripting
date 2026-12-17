@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using UnityEditor;
 #if UNITY_6000_6_OR_NEWER
@@ -101,7 +100,7 @@ namespace Unity.VisualScripting
 
             if (EditorUtility.DisplayDialog("Export Release Package", "Release package export complete.\nOpen containing folder?", "Open Folder", "Close"))
             {
-                Process.Start(packageDirectory);
+                PathUtility.OpenWithShell(packageDirectory);
             }
         }
     }

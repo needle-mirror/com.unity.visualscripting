@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -317,7 +316,7 @@ namespace Unity.VisualScripting
                 {
                     if (GUILayout.Button("Show Log", Styles.stepShowLogButton, GUILayout.ExpandWidth(false)))
                     {
-                        Process.Start(logPath);
+                        PathUtility.OpenWithShell(logPath);
                     }
                 }
                 else

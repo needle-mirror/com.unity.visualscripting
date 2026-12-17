@@ -2,6 +2,11 @@
 All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
+## [2.0.0-pre.2] - 2026-12-17
+### Fixed
+- Fixed an intermittent crash when closing the Editor in projects that use Visual Scripting. The documentation loader no longer calls main-thread-only APIs from the background worker, and the background worker thread is now stopped before each domain reload and when the Editor quits. [UUM-167665](https://issuetracker.unity3d.com/product/unity/issues/guid/UUM-167665)
+- Fixed **Restore Backup** in the Visual Scripting Project Settings doing nothing on a CoreCLR Editor, where it threw a Win32Exception instead of opening the Backups folder. The other Editor links that open a folder, a file or a web page, such as the **Show Log** button of the Generate Documentation window and the links in the About window, now also work on a CoreCLR Editor.
+
 ## [2.0.0-pre.1] - 2026-12-10
 Release of 2.0.0-pre.1
 

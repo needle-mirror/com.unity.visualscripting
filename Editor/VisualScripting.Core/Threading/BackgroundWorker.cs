@@ -18,15 +18,29 @@ namespace Unity.VisualScripting
 
             EditorApplication.delayCall += delegate
             {
+                if (isStopping)
+                    return;
+
                 ClearProgress();
 
                 EditorApplication.update += DisplayProgress;
-                new Thread(Work) { Name = "Background Worker" }.Start();
+                thread = new Thread(Work) { Name = "Background Worker", IsBackground = true };
+                thread.Start();
             };
+
+            AssemblyReloadEvents.beforeAssemblyReload += Stop;
+            EditorApplication.quitting += Stop;
         }
+
+        private static readonly TimeSpan stopTimeout = TimeSpan.FromSeconds(2);
 
         private static readonly object @lock = new object();
         private static bool clearProgress;
+
+        private static Thread thread;
+        private static volatile bool stopping;
+
+        internal static bool isStopping => stopping;
 
         private static int progressId = -1;
 
@@ -50,9 +64,16 @@ namespace Unity.VisualScripting
             queue.Enqueue(action);
         }
 
+        private static void Stop()
+        {
+            stopping = true;
+            UnityAPI.CancelAwaits();
+            thread?.Join(stopTimeout);
+        }
+
         private static void Work()
         {
-            while (true)
+            while (!stopping)
             {
                 if (queue.TryDequeue(out var task))
                 {

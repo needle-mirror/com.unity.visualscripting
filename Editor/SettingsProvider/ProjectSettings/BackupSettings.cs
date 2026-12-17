@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using UnityEditor;
 using UnityEngine;
 
@@ -28,7 +27,7 @@ namespace Unity.VisualScripting
             if (GUILayout.Button(ButtonRestoreLabel, Styles.defaultsButton))
             {
                 PathUtility.CreateDirectoryIfNeeded(Paths.backups);
-                Process.Start(Paths.backups);
+                PathUtility.OpenWithShell(Paths.backups);
             }
         }
 

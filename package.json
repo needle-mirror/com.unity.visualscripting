@@ -1,7 +1,7 @@
 {
   "name": "com.unity.visualscripting",
   "displayName": "Visual Scripting",
-  "version": "2.0.0-pre.1",
+  "version": "2.0.0-pre.2",
   "unity": "7000.0",
   "unityRelease": "0a11",
   "description": "Visual scripting is a workflow that uses visual, node-based graphs to design behaviors rather than write lines of C# script.\n\nEnabling artists, designers and programmers alike, visual scripting can be used to design final logic, quickly create prototypes, iterate on gameplay and create custom nodes to help streamline collaboration.\n\nVisual scripting is compatible with third-party APIs, including most packages, assets and custom libraries.",
@@ -11,18 +11,18 @@
     "com.unity.modules.jsonserialize": "1.0.0"
   },
   "relatedPackages": {
-    "com.unity.visualscripting.tests": "2.0.0-pre.1"
+    "com.unity.visualscripting.tests": "2.0.0-pre.2"
   },
   "_upm": {
-    "changelog": "Release of 2.0.0-pre.1"
+    "changelog": "### Fixed\n- Fixed an intermittent crash when closing the Editor in projects that use Visual Scripting. The documentation loader no longer calls main-thread-only APIs from the background worker, and the background worker thread is now stopped before each domain reload and when the Editor quits. [UUM-167665](https://issuetracker.unity3d.com/product/unity/issues/guid/UUM-167665)\n- Fixed **Restore Backup** in the Visual Scripting Project Settings doing nothing on a CoreCLR Editor, where it threw a Win32Exception instead of opening the Backups folder. The other Editor links that open a folder, a file or a web page, such as the **Show Log** button of the Generate Documentation window and the links in the About window, now also work on a CoreCLR Editor."
   },
   "upmCi": {
-    "footprint": "48435178b35f10643d87e21d5316632d712e9c5e"
+    "footprint": "473a87259197b4c9d32ef79ca5ecdbae2bda153f"
   },
   "documentationUrl": "https://docs.unity3d.com/Packages/com.unity.visualscripting@2.0/manual/index.html",
   "repository": {
     "url": "https://github.cds.internal.unity3d.com/unity/com.unity.visualscripting.git",
     "type": "git",
-    "revision": "f6f54d74e9f5e47d68a5159b4e344f8743237367"
+    "revision": "309bfd697bd35906fe093c64a7792b0b6be5d3d8"
   }
 }

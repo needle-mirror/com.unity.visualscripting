@@ -5,9 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Xml.Linq;
 using UnityEngine;
-#if UNITY_6000_5_OR_NEWER
 using UnityEngine.Assemblies;
-#endif
 
 namespace Unity.VisualScripting
 {
@@ -38,9 +36,17 @@ namespace Unity.VisualScripting
 
         private static string[] fallbackDirectories;
 
+        // GetLoadedAssemblyPath can call a main-thread-only API, so paths are resolved once on the main thread.
+        private static Dictionary<Assembly, string> assemblyPathCache = new Dictionary<Assembly, string>();
+
         internal static void Initialize()
         {
-            BackgroundWorker.Schedule(BackgroundWork);
+            assemblyPathCache = Codebase.assemblies
+                .Where(assembly => !assembly.IsDynamic)
+                .ToDictionary(assembly => assembly, assembly => assembly.GetLoadedAssemblyPath());
+
+            var assemblyPaths = GetPreloadedAssemblyPaths();
+            BackgroundWorker.Schedule(() => LoadDocumentations(assemblyPaths));
         }
 
         private static Data Init()
@@ -56,16 +62,27 @@ namespace Unity.VisualScripting
 
         public static void BackgroundWork()
         {
-            var preloadedAssemblies = new List<Assembly>();
+            LoadDocumentations(GetPreloadedAssemblyPaths());
+        }
 
-            preloadedAssemblies.AddRange(Codebase.settingsAssemblies);
-            preloadedAssemblies.AddRange(Codebase.ludiqEditorAssemblies);
+        private static List<KeyValuePair<Assembly, string>> GetPreloadedAssemblyPaths()
+        {
+            return Codebase.settingsAssemblies
+                .Concat(Codebase.ludiqEditorAssemblies)
+                .Select(assembly => new KeyValuePair<Assembly, string>(assembly, GetCachedAssemblyPath(assembly)))
+                .ToList();
+        }
 
-            for (var i = 0; i < preloadedAssemblies.Count; i++)
+        private static void LoadDocumentations(List<KeyValuePair<Assembly, string>> assemblyPaths)
+        {
+            for (var i = 0; i < assemblyPaths.Count; i++)
             {
-                var assembly = preloadedAssemblies[i];
+                if (BackgroundWorker.isStopping)
+                    return;
+
+                var assembly = assemblyPaths[i].Key;
                 ProgressUtility.DisplayProgressBar($"Documentation ({assembly.GetName().Name})...", null, (float)i / Codebase.settingsAssemblies.Count);
-                var documentation = GetDocumentationUncached(assembly);
+                var documentation = GetDocumentationUncached(assemblyPaths[i].Value);
 
 
                 lock (@lock)
@@ -113,13 +130,22 @@ namespace Unity.VisualScripting
             }
         }
 
+        private static string GetCachedAssemblyPath(Assembly assembly)
+        {
+            return assemblyPathCache.TryGetValue(assembly, out var path) ? path : null;
+        }
+
         private static Dictionary<string, XmlDocumentationTags> GetDocumentationUncached(Assembly assembly)
         {
-#if UNITY_6000_5_OR_NEWER
-            var assemblyPath = assembly.GetLoadedAssemblyPath();
-#else
-            var assemblyPath = assembly.Location;
-#endif
+            return GetDocumentationUncached(GetCachedAssemblyPath(assembly));
+        }
+
+        private static Dictionary<string, XmlDocumentationTags> GetDocumentationUncached(string assemblyPath)
+        {
+            if (string.IsNullOrEmpty(assemblyPath))
+            {
+                return null;
+            }
 
             var documentationPath = Path.ChangeExtension(assemblyPath, ".xml");
 

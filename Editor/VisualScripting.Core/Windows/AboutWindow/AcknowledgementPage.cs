@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -49,7 +48,7 @@ namespace Unity.VisualScripting
             {
                 if (GUILayout.Button(acknowledgement.url, Styles.url))
                 {
-                    Process.Start(acknowledgement.url);
+                    Application.OpenURL(acknowledgement.url);
                 }
             }
 
